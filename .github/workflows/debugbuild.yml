@@ -16,6 +16,7 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
+          cache: gradle
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
@@ -31,7 +32,17 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build APK
-        run: ./gradlew --no-daemon assembleDebug
+        run: |
+          for attempt in 1 2; do
+            if ./gradlew --no-daemon assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 2 ]; then
+              echo "Gradle build failed; retrying after a short delay."
+              sleep 30
+            fi
+          done
+          exit 1
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
